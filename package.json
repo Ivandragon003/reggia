@@ -1,0 +1,5 @@
+{
+  "name": "reggia", "private": true, "version": "1.0.0", "type": "module",
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=esm --splitting --outdir=js --chunk-names=[name] --target=es2022 --loader:.json=json --legal-comments=linked", "dev": "esbuild src/main.js --bundle --format=esm --splitting --outdir=js --chunk-names=[name] --target=es2022 --servedir=. --serve=8080" },
+  "dependencies": { "three": "0.188.0" }, "devDependencies": { "esbuild": "^0.25.0" }
+}

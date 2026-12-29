@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import arredi from './arredi.json';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, lerp } = THREE.MathUtils, liscio = (t) => t * t * (3 - 2 * t);
+/* Il percorso. Ogni tappa: dove sta la camera (p) e cosa guarda (t). I punti senza nome servono solo a passare. */
+const TAPPE = [
+  { n: 'ingresso', p: V(0, 1.6, 11.6), t: V(0, 3.75, 0) }, { p: V(0, 1.75, 3), t: V(0, 2.5, -10) }, { n: 'sala', p: V(0, 1.75, -1.6), t: V(0, 2.7, -20) }, { p: V(.5, 1.75, -10), t: V(-1.4, 2.4, -20) },
+  { n: 'carne', p: V(1.5, 1.8, -14.2), t: V(-4, 2.25, -14.6) }, { n: 'mare', p: V(-1.5, 1.8, -19.8), t: V(4, 2.25, -19.4) }, { p: V(-.6, 1.7, -22.6), t: V(0, 2.9, -29.5) }, { n: 'cavallo', p: V(-1.3, 1.45, -24.3), t: V(0, 2.95, -29.5) },
+  { p: V(-3, 1.8, -29), t: V(0, 2.5, -31.5) }, { n: 'prive', p: V(-.7, 1.75, -34.3), t: V(0, 1.35, -39.4) }, { n: 'prenota', p: V(0, 2.5, -36.2), t: V(0, 3.75, -46) },
+];
+export const NOMI = TAPPE.filter((t) => t.n).map((t) => t.n);
+
+export async function creaMondo(canvas, { fermo = false, avanza = () => {}, tocco = () => {} } = {}) {
+  const tel = () => innerWidth < 820; const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5;
+  const scena = new THREE.Scene(); scena.background = new THREE.Color(0x050304); const camera = new THREE.PerspectiveCamera(58, 1, .05, 90), T = { value: 0 }, festa = { value: 0 };
+  let fatti = 0; const passi = 19, ok = (x) => { avanza(++fatti / passi); return x; }, tx = new THREE.TextureLoader(), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const tex = (f, col = true, rip = true) => tx.loadAsync(f).then((t) => { t.flipY = false; t.colorSpace = col ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rip) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return ok(t); });
+  const nomi = [...new Set(arredi.map((a) => a[0]))]; const pm = new THREE.PMREMGenerator(renderer), sonda = (f) => new HDRLoader().loadAsync(f).then((h) => { h.mapping = THREE.EquirectangularReflectionMapping; const r = pm.fromEquirectangular(h).texture; h.dispose(); return ok(r); });
+  const [sala, portoro, pav, dam, damR, luce, info, eSala, ePrive, ...mod] = await Promise.all([gl.loadAsync('modelli/sala.glb').then(ok), tex('tex/portoro.webp'), tex('tex/pavimento.webp'), tex('tex/damasco.webp'), tex('tex/damasco-r.webp', false), tex('luce/luce.webp', true, false), fetch('luce/luce.json').then((r) => r.json()), sonda('luce/sonda-sala.hdr'), sonda('luce/sonda-prive.hdr'), ...nomi.map((n) => gl.loadAsync(`modelli/${n}.glb`).then(ok))]);
+  luce.channel = 1; const LM = { lightMap: luce, lightMapIntensity: Math.PI * info.scala }; scena.environment = eSala;
+  // le sonde sono panorami di Blender: si girano per allinearle agli assi del sito
+  const giroEnv = new THREE.Euler(0, -Math.PI / 2, 0); scena.environmentRotation.copy(giroEnv); const conEnv = (m, e, k) => { m.envMap = e; m.envMapRotation.copy(giroEnv); m.envMapIntensity = k; return m; };
+  const oro = conEnv(new THREE.MeshStandardMaterial({ color: 0xffbe4a, metalness: 1, emissive: 0x4a2606, emissiveIntensity: .55, roughness: .2 }), eSala, 1.5);
+  const led = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }); const L = { ledrosso: led(0xff1030, 3.2), ledoro: led(0xffb050, 2.4), ledviola: led(0x8a2bff, 3.6) }, base = Object.fromEntries(Object.entries(L).map(([k, m]) => [k, m.color.clone()]));
+  const MAT = { Marmo: conEnv(new THREE.MeshStandardMaterial({ map: portoro, roughness: .17, ...LM }), eSala, .8), Damasco: conEnv(new THREE.MeshStandardMaterial({ map: dam, roughnessMap: damR, roughness: 1, ...LM }), eSala, .35), Nero: conEnv(new THREE.MeshStandardMaterial({ color: 0x221c1e, roughness: .42, ...LM }), eSala, .4), Oro: oro, LedRosso: L.ledrosso, LedOro: L.ledoro, LedViola: L.ledviola };
+  let geoPav = null, matPav = null; const via = []; sala.scene.updateMatrixWorld(true);
+  sala.scene.traverse((o) => { if (!o.isMesh) return; const n = o.material.name.replace(/\.\d+$/, ''); if (n === 'Pavimento') { geoPav = o.geometry; matPav = o.matrixWorld.clone(); via.push(o); } else if (n === 'Schermo') via.push(o); else o.material = MAT[n] || oro; o.matrixAutoUpdate = false; }); via.forEach((o) => o.removeFromParent()); scena.add(sala.scene);
+
+  // ---- pavimento: marmo lucido che specchia davvero la sala
+  const pg = new THREE.BufferGeometry(); for (const k of ['position', 'uv', 'uv1', 'normal']) { const a = geoPav.attributes[k], n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); pg.setAttribute(k, new THREE.BufferAttribute(f, n)); } if (geoPav.index) pg.setIndex(geoPav.index); pg.applyMatrix4(matPav); pg.rotateX(Math.PI / 2);
+  const spec = new Reflector(pg, { textureWidth: 512, textureHeight: 512, clipBias: .002, multisample: 0, shader: { name: 'Pav', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tMap: { value: null }, tLuce: { value: null }, k: { value: 1 } },
+    vertexShader: `uniform mat4 textureMatrix; attribute vec2 uv1; varying vec4 vS; varying vec2 vU, vL; varying vec3 vP; void main(){ vU = uv; vL = uv1; vP = (modelMatrix * vec4(position, 1.)).xyz; vS = textureMatrix * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D tDiffuse, tMap, tLuce; uniform float k; varying vec4 vS; varying vec2 vU, vL; varying vec3 vP; void main(){ vec3 a = texture2D(tMap, vU).rgb, l = texture2D(tLuce, vL).rgb * k; vec3 v = normalize(cameraPosition - vP); float f = .055 + .945 * pow(1. - max(v.y, 0.), 5.); float filo = smoothstep(.18, .4, a.r); f = mix(f, .7, filo);
+      vec2 p = vS.xy / vS.w + (a.rg - .02) * .006; float d = clamp(length(cameraPosition - vP) * .035, 0., 1.); vec3 r = textureLod(tDiffuse, p, .6).rgb * .55 + textureLod(tDiffuse, p, 2.6).rgb * .30 + textureLod(tDiffuse, p, 4.2).rgb * .15; r = mix(r, r * vec3(1., .72, .36), filo);
+      gl_FragColor = vec4(a * l * (1. - f) + r * min(1., f * 2.4 + .10), 1.); #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`.replace('1.); #include', '1.);\n#include') } }); spec.rotation.x = -Math.PI / 2; spec.material.uniforms.tMap.value = pav; spec.material.uniforms.tLuce.value = luce; spec.material.uniforms.k.value = info.scala; const srt = spec.getRenderTarget(); srt.texture.generateMipmaps = true; srt.texture.minFilter = THREE.LinearMipmapLinearFilter; scena.add(spec);
+
+  // ---- arredi
+  const cavallo = new THREE.Group(); scena.add(cavallo); const M4 = new THREE.Matrix4(), cera = [];
+  nomi.forEach((n, i) => { const g = mod[i].scene; g.updateMatrixWorld(true); const posti = arredi.filter((a) => a[0] === n);
+    g.traverse((o) => { if (!o.isMesh) return; let m = o.material; const prive = posti[0][2] > 33; if (n === 'horse_statue_01' || n === 'lion_head') { const q = oro.clone(); q.envMapRotation.copy(giroEnv); q.normalMap = m.normalMap; q.roughness = n[0] === 'h' ? .16 : .3; m = q; } else { m = m.clone(); conEnv(m, prive ? ePrive : eSala, n === 'marble_bust_01' ? 1.5 : n.startsWith('sofa') ? 4 : 1.8); if (n.startsWith('brass')) { m.metalness = Math.max(m.metalness, .9); } }
+      if (n === 'horse_statue_01') { const h = new THREE.Mesh(o.geometry, m); const [, , , , r, k] = posti[0]; h.applyMatrix4(M4.makeRotationY(r).scale(V(k, k, k)).multiply(o.matrixWorld)); cavallo.add(h); return; }
+      const im = new THREE.InstancedMesh(o.geometry, m, posti.length); posti.forEach(([, x, y, z, r, k], j) => im.setMatrixAt(j, new THREE.Matrix4().makeTranslation(x, z, -y).multiply(new THREE.Matrix4().makeRotationY(r)).scale(V(k, k, k)).multiply(o.matrixWorld))); im.computeBoundingSphere(); scena.add(im); }); });
+  cavallo.position.set(0, 1.1, -29.5);
+
+  // ---- maxischermi: il cibo resta vero, in foto e video
+  const video = {}; const vid = (n) => { const v = document.createElement('video'); Object.assign(v, { src: `video/${n}.mp4`, muted: true, loop: true, playsInline: true, preload: 'auto' }); video[n] = v; const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const foto = await Promise.all(['vongole', 'cozze', 'burrata', 'tiramisu'].map((n) => tx.loadAsync(`foto/${n}.webp`).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; }))); const click = [];
+  const schermo = (t, s, y, tappa) => { const m = new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.25, 1.2, 1.15) }), o = new THREE.Mesh(new THREE.PlaneGeometry(3.84, 2.16), m); o.position.set(s * 3.945, 2.33, -y); o.rotation.y = -s * Math.PI / 2; o.userData.tappa = tappa; scena.add(o); click.push(o); const r = new THREE.Mesh(new THREE.PlaneGeometry(3.84, 2.16), new THREE.MeshBasicMaterial({ map: t, color: 0x999999 })); r.position.set(s * 4.01, 2.33, -y); r.rotation.y = s * Math.PI / 2; scena.add(r); return [m, r.material]; };
+  schermo(vid('carne'), -1, 14.5, 'carne'); const mare = schermo(foto[0], 1, 19.5, 'mare'); schermo(vid('cucina'), -1, 24.5, 'cavallo'); cavallo.children[0].userData.cavallo = true; click.push(cavallo.children[0]);
+
+  // ---- portone: marmo, cornici d'oro, teste di leone
+  const ante = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(s * 1.75, 0, 2.1); const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); a.add(b); }; const pm2 = conEnv(new THREE.MeshStandardMaterial({ map: portoro, roughness: .2, color: 0xffffff }), eSala, 1.1); box(1.74, 5.18, .12, -s * .87, 2.6, 0, pm2);
+    for (const [y, h] of [[1.25, 2.1], [3.75, 2.5]]) for (const z of [.07]) { box(1.38, .06, .05, -s * .87, y - h / 2, z, oro); box(1.38, .06, .05, -s * .87, y + h / 2, z, oro); box(.06, h, .05, -s * .87 - .69, y, z, oro); box(.06, h, .05, -s * .87 + .69, y, z, oro); }
+    const li = mod[nomi.indexOf('lion_head')].scene; li.traverse((o) => { if (o.isMesh) { const q = new THREE.Mesh(o.geometry, oro); q.applyMatrix4(new THREE.Matrix4().makeTranslation(-s * .87, 3.05, .16).scale(V(2.6, 2.6, 1.5)).multiply(o.matrixWorld)); a.add(q); } }); scena.add(a); return a; });
+
+  // ---- polvere d'oro, bagliori dei lampadari, laser della festa
+  const disco = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.18, 'rgba(255,225,170,.6)'); g.addColorStop(.5, 'rgba(255,170,80,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  for (const y of [9.5, 19.5, 39.5]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: disco, color: new THREE.Color(1, .62, .30).multiplyScalar(.26), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(0, 5.4, -y); s.scale.setScalar(4.6); scena.add(s); }
+  const np = 700, pp = new Float32Array(np * 3), pr = new Float32Array(np); let seme = 5; const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647; for (let i = 0; i < np; i++) { pp.set([(rnd() - .5) * 11, rnd() * 6.5, 6 - rnd() * 50], i * 3); pr[i] = rnd(); } const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pgeo.setAttribute('r', new THREE.BufferAttribute(pr, 1));
+  const uPx = { value: 900 }, botto = { value: 9 }, polvere = new THREE.Points(pgeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { T, px: uPx, festa }, vertexShader: `attribute float r; uniform float T, px, festa; varying float a; varying vec3 c; void main(){ vec3 p = position; p.y = mod(p.y + T * (.03 + r * .06) * (1. + festa * 6.), 6.5); p.x += sin(T * .3 + r * 40.) * .25; vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = px * (.010 + r * .012) * (1. + festa) / -v.z; a = (.25 + .75 * pow(.5 + .5 * sin(T * (1. + r * 2.) + r * 60.), 4.)) * smoothstep(.2, 1.2, -v.z); c = mix(vec3(1.4, .85, .35), .9 + .9 * cos(6.28 * (r * 3. + T * .2 + vec3(0., .33, .67))), festa); }`, fragmentShader: `varying float a; varying vec3 c; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c * a * exp(-d * d * 5.), 1.); }` })); polvere.frustumCulled = false; scena.add(polvere);
+  const nb = 260, bd = new Float32Array(nb * 3); for (let i = 0; i < nb; i++) { const a = rnd() * 6.283, b = rnd() * 1.4; bd.set([Math.cos(a) * Math.cos(b), Math.sin(b) + .35, Math.sin(a) * Math.cos(b)].map((q) => q * (1.4 + rnd() * 2.6)), i * 3); } const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bd, 3)); const scintille = new THREE.Points(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: botto, px: uPx }, vertexShader: `uniform float t, px; varying float a; void main(){ vec3 p = vec3(0., 3., -29.5) + position * (1. - exp(-t * 2.4)) * 1.3 - vec3(0., t * t * .9, 0.); vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = px * .05 / -v.z; a = max(0., 1. - t / 2.2); }`, fragmentShader: `varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(3., 1.7, .6) * a * exp(-d * d * 4.), 1.); }` })); scintille.frustumCulled = false; scintille.visible = false; scena.add(scintille);
+  const laser = new THREE.Group(); laser.visible = false; scena.add(laser); for (let i = 0; i < 18; i++) { const m = new THREE.MeshBasicMaterial({ color: 0xff00aa, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }), b = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 16, 5, 1, true).translate(0, -8, 0), m); b.position.set(i % 2 ? 3.4 : -3.4, 6.7, -4 - i * 2.2); laser.add(b); }
+
+  // ---- finitura
+  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(scena, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .5, 1.); comp.addPass(bloom); comp.addPass(new OutputPass());
+  const cP = new THREE.CatmullRomCurve3(TAPPE.map((t) => t.p), false, 'centripetal'), cT = new THREE.CatmullRomCurve3(TAPPE.map((t) => t.t), false, 'centripetal'), idx = NOMI.map((n) => TAPPE.findIndex((t) => t.n === n));
+  let W = 1, H = 1, dpr = Math.min(devicePixelRatio, 1.5), P = 0, Pv = 0, gx = 0, gy = 0, gxv = 0, gyv = 0, mx = 0, my = 0, mxv = 0, myv = 0, attivo = true, pan = 0, prima = 0, somma = 0, conta = 0, piatto = 0, tPiatto = 0, spinta = 0, sporco = true; const p = V(0, 0, 0), t = V(0, 0, 0);
+  function misura() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); comp.setPixelRatio(dpr); comp.setSize(W, H); bloom.setSize(W * dpr / 2, H * dpr / 2); srt.setSize(Math.round(W * dpr * .5), Math.round(H * dpr * .5)); uPx.value = H * dpr; camera.aspect = W / H; camera.fov = tel() ? 78 : 56; sporco = true; }
+  const lungo = (v) => { const i = clamp(Math.floor(v), 0, idx.length - 2), k = clamp(v - i, 0, 1); return lerp(idx[i], idx[i + 1], k) / (TAPPE.length - 1); };
+  function disegna(dt) {
+    T.value += dt; const k = fermo ? 1 : 1 - Math.exp(-dt * 3.6); Pv = lerp(Pv, P, k); gxv = lerp(gxv, gx, k * 1.5 > 1 ? 1 : k * 1.5); gyv = lerp(gyv, gy, k); mxv = lerp(mxv, mx, k); myv = lerp(myv, my, k); festa.value = lerp(festa.value, stato.festa ? 1 : 0, 1 - Math.exp(-dt * 3));
+    const u = lungo(Pv); cP.getPoint(u, p); cT.getPoint(u, t); camera.position.copy(p); if (!fermo) camera.position.y += Math.sin(T.value * .9) * .012; camera.up.set(0, 1, 0); camera.lookAt(t); camera.rotateY(-gxv * 1 - mxv * .05); camera.rotateX(-gyv - myv * .03); const lat = liscio(clamp((Pv - .4) / .6, 0, 1)); pan = tel() ? 0 : .215 * lat; camera.setViewOffset(W, H, -pan * W * verso(Pv), tel() ? .17 * H * lat : 0, W, H);
+    const ap = liscio(clamp((Pv - .06) / .62, 0, 1)); ante[0].rotation.y = -ap * 1.75; ante[1].rotation.y = ap * 1.75;
+    spinta *= Math.exp(-dt * .8); if (!fermo) cavallo.rotation.y += dt * (.12 + spinta); if (botto.value < 2.2) { botto.value += dt; scintille.visible = true; } else scintille.visible = false;
+    camera.near = .05; const f = festa.value; for (const [n, m] of Object.entries(L)) { m.color.copy(base[n]); if (f > .01) { const h = (T.value * .35 + { ledrosso: 0, ledoro: .33, ledviola: .66 }[n]) % 1; m.color.lerp(new THREE.Color().setHSL(h, 1, .5).multiplyScalar(5 + 3 * Math.sin(T.value * 13)), f); } }
+    laser.visible = f > .02 || T.value < .01; if (laser.visible) laser.children.forEach((b, i) => { b.rotation.set(Math.sin(T.value * 1.1 + i) * .9, 0, (i % 2 ? -1 : 1) * (.35 + .55 * Math.sin(T.value * 1.7 + i * .7))); b.material.color.setHSL((T.value * .12 + i / 18) % 1, 1, .5).multiplyScalar(1.6 * f); }); bloom.strength = .16 + f * .26;
+    tPiatto += dt; if (tPiatto > 3.4) { tPiatto = 0; piatto = (piatto + 1) % 4; mare.forEach((m) => { m.map = foto[piatto]; }); }
+    comp.render(dt);
+  }
+  const verso = (v) => { const a = [0, 0, 1, 1, 1, 1, 1], i = clamp(Math.floor(v), 0, 5), k = liscio(clamp(v - i, 0, 1)); return lerp(a[i], a[i + 1], k); };
+  const stato = { festa: false }; const giro = (ora) => { requestAnimationFrame(giro); const vero = ora - prima, dt = Math.min(.05, vero / 1000 || .016); prima = ora; if (!attivo || document.hidden) return; if (fermo) { if (!sporco) return; sporco = false; } disegna(dt); if (!fermo && vero < 200) { somma += vero; if (++conta === 70) { if (somma / conta > 26 && dpr > .6) { dpr = Math.max(.6, dpr * .84); misura(); } somma = conta = 0; } } };
+  addEventListener('resize', misura); misura(); Object.values(video).forEach((v) => !fermo && v.play().catch(() => {}));
+  await renderer.compileAsync(scena, camera);
+  // prova generale dietro il velo: ogni stanza viene disegnata una volta, cosi' il primo passo non si impunta
+  const px = new Uint8Array(4), g2 = renderer.getContext(), respiro = () => new Promise((r) => setTimeout(r)); laser.visible = scintille.visible = true;
+  for (const v of [0, 1, 2, 3, 4, 5, 6]) { P = Pv = v; disegna(.001); g2.readPixels(0, 0, 1, 1, g2.RGBA, g2.UNSIGNED_BYTE, px); await respiro(); } P = Pv = 0; requestAnimationFrame(giro); const rag = new THREE.Raycaster();
+  return { vai(v) { P = clamp(v, 0, NOMI.length - 1); sporco = true; }, salta() { Pv = P; gxv = gx; sporco = true; }, mouse(x, y) { mx = x; my = y; }, gira(dx, dy) { gx = clamp(gx + dx, -1.1, 1.1); gy = clamp(gy + dy, -.45, .45); sporco = true; }, molla() { gx = gy = 0; sporco = true; },
+    festa(v) { stato.festa = v; sporco = true; }, tocca(x, y) { rag.setFromCamera({ x, y }, camera); const h = rag.intersectObjects(click, false)[0]; if (!h) return; if (h.object.userData.cavallo) { spinta = 5; botto.value = 0; } else tocco(h.object.userData.tappa); }, sopra(x, y) { rag.setFromCamera({ x, y }, camera); return rag.intersectObjects(click, false).length > 0; }, info: () => ({ dpr, Pv, tri: renderer.info.render.triangles }) };
+}
