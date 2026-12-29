@@ -4,7 +4,8 @@ apri.addEventListener('click', () => stanze(!nav.classList.contains('aperta')));
 
 /* ---------- la pagina che scorre muove la camera; i link volano da una stanza all'altra ---------- */
 const passo = () => tappe[1].offsetTop - tappe[0].offsetTop, dove = () => scrollY / passo();
-function scorri() { const v = dove(); mondo?.vai(v); const q = Math.round(v); tappe.forEach((t, i) => { const d = Math.abs(v - i), o = Math.max(0, 1 - Math.max(0, d - .16) / .26); t.firstElementChild.style.opacity = o; t.firstElementChild.style.visibility = o < .02 ? 'hidden' : 'visible'; }); $$('nav a').forEach((a) => (a.hash === '#' + tappe[q]?.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); }
+let alto = 0; const passo2 = () => (alto ||= passo()); addEventListener('resize', () => { alto = 0; });
+function scorri() { const v = scrollY / passo2(); mondo?.vai(v); const q = Math.round(v); tappe.forEach((t, i) => { const o = Math.round(Math.max(0, Math.min(1, 1 - (Math.abs(v - i) - .16) / .26)) * 50) / 50; if (t._o === o) return; t._o = o; const s = t.firstElementChild.style; s.opacity = o; s.visibility = o < .02 ? 'hidden' : 'visible'; }); if (q !== scorri.q) { scorri.q = q; $$('nav a').forEach((a) => (a.hash === '#' + tappe[q]?.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); } }
 addEventListener('scroll', scorri, { passive: true }); addEventListener('resize', scorri);
 function vola(id) {
   const i = tappe.findIndex((t) => t.id === id); if (i < 0) return; const da = scrollY, a = i * passo(), ms = fermo ? 0 : Math.min(5200, 1500 + Math.abs(a - da) / passo() * 750), t0 = performance.now(); cancelAnimationFrame(volo); mondo?.molla(); stanze(false);
