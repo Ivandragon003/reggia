@@ -3,50 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reggia, ristorante e lounge a Napoli</title>
-<meta name="description" content="Marmo, oro e carne alla brace. Entra e fai un giro nella sala in 3D.">
+<title>Reggia, grand hotel e ristorante a Napoli</title>
+<meta name="description" content="Entra e fai un giro in 3D: la hall, la suite, il ristorante.">
 <meta name="theme-color" content="#050304">
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Reggia, ristorante e lounge a Napoli">
+<meta property="og:title" content="Reggia, grand hotel e ristorante a Napoli">
 <meta property="og:image" content="foto/sala.webp">
 <link rel="icon" href="img/icona.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <a class="salta" href="#prenota">Vai alla prenotazione</a>
 <canvas id="mondo" aria-hidden="true"></canvas>
-<div class="velo" id="velo" role="status"><p class="velo-nome">Reggia</p><div class="barra"><i id="barra"></i></div><p id="carico">Accendiamo i lampadari</p></div>
+<div class="velo" id="velo" role="status"><p class="velo-nome">Reggia</p><div class="barra"><i id="barra"></i></div><p id="carico">Prepariamo la tua chiave</p></div>
 
 <header>
   <a class="marchio" href="#ingresso">Reggia</a>
-  <button class="apri" type="button" aria-expanded="false" aria-controls="nav">Stanze</button>
-  <nav id="nav" aria-label="Stanze"><a href="#sala">La sala</a><a href="#carne">Carne</a><a href="#mare">Mare</a><a href="#cavallo">Il cavallo</a><a href="#prive">Privé</a><a class="oro" href="#prenota">Prenota</a></nav>
+  <button class="apri" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Principale"><a href="#hotel">Hotel</a><a href="#suite">Suite</a><a href="#camere">Camere</a><a href="#antipasti" data-anche="carne mare">Ristorante</a><a href="#lounge">Lounge</a><a class="oro" href="#prenota">Prenota</a></nav>
 </header>
 <button class="festa" id="festa" type="button" aria-pressed="false">Modalità festa</button>
 
 <main>
-<section class="tappa centro" id="ingresso"><div class="scritta"><h1>Reggia</h1><p>Ristorante e lounge. Napoli, dalle otto di sera.</p><a class="tasto" href="#sala">Entra</a></div></section>
-<section class="tappa" id="sala"><div class="scritta"><h2>Benvenuto a palazzo</h2><p>Quarantotto metri di marmo nero, tre lampadari e nessuna mezza misura.</p><a class="tasto" href="#carne">Prosegui</a></div></section>
-<section class="tappa" id="carne"><div class="scritta"><h2>Carne</h2><ul><li>Tomahawk<span>78 € al chilo</span></li><li>Fiorentina<span>72 € al chilo</span></li><li>Filetto al pepe verde<span>34 €</span></li><li>Tagliata, rucola e grana<span>28 €</span></li></ul><a class="tasto" href="#mare">Vai al mare</a></div></section>
-<section class="tappa" id="mare"><div class="scritta"><h2>Mare e pasta</h2><ul><li>Spaghetti alle vongole<span>24 €</span></li><li>Spaghetti con le cozze<span>20 €</span></li><li>Pomodoro e burrata<span>19 €</span></li><li>Tiramisù della casa<span>12 €</span></li></ul><a class="tasto" href="#cavallo">Prosegui</a></div></section>
-<section class="tappa" id="cavallo"><div class="scritta"><h2>Lui è Ferdinando</h2><p>Tre metri e trenta, tutto d’oro. Toccalo: porta fortuna.</p><a class="tasto" href="#prive">Entra nel privé</a></div></section>
-<section class="tappa" id="prive"><div class="scritta"><h2>Il privé</h2><p>Tre divani, un tavolo, il vino già aperto. Da sei a dodici persone, con cameriere dedicato.</p><a class="tasto" href="#prenota">Prenota</a></div></section>
+<section class="tappa centro" id="ingresso"><div class="scritta"><h1>Reggia</h1><p>Grand hotel e ristorante. Napoli.</p><a class="tasto" href="#sala">Entra</a></div></section>
+<section class="tappa" id="sala"><div class="scritta"><h2>Benvenuto a Reggia</h2><p>Quarantadue camere, sei suite e un ristorante. Tutto sotto gli stessi lampadari.</p><a class="tasto" href="#hotel">Vai alla reception</a></div></section>
+<section class="tappa" id="hotel"><div class="scritta"><h2>La reception</h2><p>Aperta giorno e notte. Ti portiamo i bagagli in camera e la colazione all’ora che vuoi.</p><ul><li>Check-in<span>dalle 14:00</span></li><li>Check-out<span>fino alle 12:00</span></li><li>Colazione<span>7:00–11:00</span></li></ul><a class="tasto" href="#suite">Sali in suite</a></div></section>
+<section class="tappa" id="suite"><div class="scritta"><h2>La Suite Reale</h2><p>Letto a baldacchino, sessanta metri quadri e il Vesuvio dalla finestra.</p><p class="cifra">690&nbsp;€ a notte</p><a class="tasto" href="#camere">Vedi le altre camere</a></div></section>
+<section class="tappa" id="camere"><div class="scritta"><h2>Le camere</h2><ul><li>Classica<span>220 € a notte</span></li><li>Deluxe, vista mare<span>310 € a notte</span></li><li>Junior suite<span>440 € a notte</span></li><li>Suite Reale<span>690 € a notte</span></li></ul><p>Colazione sempre compresa.</p><a class="tasto" href="#antipasti">Scendi al ristorante</a></div></section>
+<section class="tappa" id="antipasti"><div class="scritta"><h2>Antipasti</h2><ul><li>Gambero, crema di zucca<span>24 €</span></li><li>Tartare di manzo<span>26 €</span></li><li>Vellutata allo zafferano<span>18 €</span></li><li>Verdure di stagione<span>19 €</span></li></ul><a class="tasto" href="#carne">Poi la carne</a></div></section>
+<section class="tappa" id="carne"><div class="scritta"><h2>Carne</h2><ul><li>Tomahawk<span>78 € al chilo</span></li><li>Fiorentina<span>72 € al chilo</span></li><li>Filetto al pepe verde<span>34 €</span></li><li>Tagliata, rucola e grana<span>28 €</span></li></ul><a class="tasto" href="#mare">Poi il mare</a></div></section>
+<section class="tappa" id="mare"><div class="scritta"><h2>Mare</h2><ul><li>Spaghetti alle vongole<span>24 €</span></li><li>Spaghetti con le cozze<span>20 €</span></li><li>Spigola al sale<span>38 €</span></li><li>Frittura di paranza<span>26 €</span></li></ul><a class="tasto" href="#cavallo">Prosegui</a></div></section>
+<section class="tappa" id="cavallo"><div class="scritta"><h2>Lui è Ferdinando</h2><p>Tre metri e trenta, tutto d’oro. Toccalo: porta fortuna.</p><a class="tasto" href="#lounge">Vai alla lounge</a></div></section>
+<section class="tappa" id="lounge"><div class="scritta"><h2>La lounge</h2><p>Aperitivo dalle sei, poi si resta. Vino, cocktail e divani comodi.</p><ul><li>Aperitivo della casa<span>18 €</span></li><li>Cocktail<span>da 14 €</span></li></ul><a class="tasto" href="#prenota">Prenota</a></div></section>
 <section class="tappa" id="prenota"><div class="scritta scheda"><h2>Prenota</h2>
   <form id="modulo" novalidate>
-    <div><label for="persone">Persone</label><select id="persone" name="persone"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></div>
-    <div><label for="giorno">Giorno</label><input id="giorno" name="giorno" type="date" required aria-describedby="errore"></div>
-    <div><label for="ora">Ora</label><select id="ora" name="ora"><option>20:00</option><option>20:30</option><option selected>21:00</option><option>21:30</option><option>22:00</option><option>22:30</option></select></div>
-    <div><label for="dove">Dove</label><select id="dove" name="dove"><option>Sala</option><option>Privé</option></select></div>
+    <fieldset class="largo scelta"><legend class="nascosto">Che cosa prenoti</legend><label><input type="radio" name="cosa" value="camera" checked><span>Una camera</span></label><label><input type="radio" name="cosa" value="tavolo"><span>Un tavolo</span></label></fieldset>
+    <div><label for="persone">Persone</label><select id="persone" name="persone"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+    <div><label for="giorno" id="l-giorno">Arrivo</label><input id="giorno" name="giorno" type="date" required aria-describedby="errore"></div>
+    <div data-per="camera"><label for="notti">Notti</label><select id="notti" name="notti"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+    <div data-per="camera"><label for="camera">Camera</label><select id="camera" name="camera"><option value="220">Classica</option><option value="310">Deluxe</option><option value="440">Junior suite</option><option value="690">Suite Reale</option></select></div>
+    <div data-per="tavolo" class="due" hidden><label for="ora">Ora</label><select id="ora" name="ora"><option>19:30</option><option>20:00</option><option>20:30</option><option selected>21:00</option><option>21:30</option><option>22:00</option></select></div>
     <div class="largo"><label for="nome">Nome</label><input id="nome" name="nome" type="text" autocomplete="name" required aria-describedby="errore"></div>
-    <p class="largo errore" id="errore" role="alert"></p><button class="tasto largo" type="submit">Prenota il tavolo</button><p class="largo nota">Sito dimostrativo: la richiesta non viene inviata.</p>
+    <p class="largo conto" id="conto" aria-live="polite"></p><p class="largo errore" id="errore" role="alert"></p><button class="tasto largo" type="submit" id="invia">Prenota la camera</button><p class="largo nota">Sito dimostrativo: la richiesta non viene inviata.</p>
   </form>
   <div id="fatto" tabindex="-1" hidden><p class="grande">Ti aspettiamo</p><p id="riepilogo"></p><p class="nota">Prova riuscita. Nessuna prenotazione vera è stata inviata.</p><button class="link" id="cambia" type="button">Cambia prenotazione</button></div>
-  <p class="dove">Riviera dei Re 1, Napoli<br>Da martedì a domenica, 20:00–02:00<br>081&nbsp;000&nbsp;0000</p>
-  <p class="nota">Locale, prezzi e recapiti inventati. Foto, video e modelli: <a href="https://github.com/Ivandragon003/reggia/blob/main/CREDITI.md">crediti</a>.</p>
+  <p class="dove">Riviera dei Re 1, Napoli<br>081&nbsp;000&nbsp;0000</p>
+  <p class="nota">Hotel, prezzi e recapiti inventati. Foto, video e modelli: <a href="https://github.com/Ivandragon003/reggia/blob/main/CREDITI.md">crediti</a>.</p>
 </div></section>
 </main>
 <p class="aiuto" id="aiuto">Scorri per camminare, trascina per guardare ovunque</p>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

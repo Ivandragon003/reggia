@@ -10,7 +10,7 @@ def mat(n, col=(.5, .5, .5), ro=.5, me=0., img=None, em=None, k=0.):
     if img: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{RIS}/{img}'); m.node_tree.links.new(t.outputs[0], b.inputs['Base Color'])
     if em: b.inputs['Emission Color'].default_value = (*em, 1); b.inputs['Emission Strength'].default_value = k
     return m
-M = {'marmo': mat('Marmo', ro=.16, img='portoro.png'), 'pavimento': mat('Pavimento', ro=.14, img='portoro.png'), 'damasco': mat('Damasco', ro=.8, img='damasco.png'), 'nero': mat('Nero', (.016, .013, .014), .45), 'oro': mat('Oro', (1., .60, .20), .24, 1.),
+M = {'marmo': mat('Marmo', ro=.16, img='portoro.png'), 'pavimento': mat('Pavimento', ro=.14, img='portoro.png'), 'damasco': mat('Damasco', ro=.8, img='damasco.png'), 'avorio': mat('Avorio', (.60, .51, .39), .62), 'nero': mat('Nero', (.016, .013, .014), .45), 'oro': mat('Oro', (1., .60, .20), .24, 1.),
      'ledrosso': mat('LedRosso', em=(1, .02, .06), k=9), 'ledoro': mat('LedOro', em=(1, .55, .18), k=9), 'ledviola': mat('LedViola', em=(.45, .06, 1), k=9), 'schermo': mat('Schermo', em=(1, .55, .32), k=2.2)}
 pezzi = []
 def nuovo(n, bm, m, liscio=False):
@@ -37,21 +37,24 @@ def tornito(n, prof, x, y, m, seg=40, rip=1.):
 
 # ---- guscio
 piano('Pav', [(-13, -20, 0), (13, -20, 0), (13, Y0 - .5, 0), (-13, Y0 - .5, 0)], 'pavimento'); piano('Pav', [(-L, Y0 - .5, 0), (L, Y0 - .5, 0), (L, Y1, 0), (-L, Y1, 0)], 'pavimento'); piano('Soff', [(-L, Y1, H), (L, Y1, H), (L, Y0, H), (-L, Y0, H)], 'nero')
-for s in (-1, 1): piano('Muro', [(s * L, Y0, 0), (s * L, Y1, 0), (s * L, Y1, H), (s * L, Y0, H)][::-s], 'damasco')
+def muro(s, a, b, z0, z1): piano('Muro', [(s * L, a, z0), (s * L, b, z0), (s * L, b, z1), (s * L, a, z1)][::-s], 'damasco')
+muro(1, Y0, Y1, 0, H); VA, VB, VH = 13.1, 15.9, 3.9; muro(-1, Y0, VA, 0, H); muro(-1, VB, Y1, 0, H); muro(-1, VA, VB, VH, H)
 piano('Fondo', [(L, Y1, 0), (-L, Y1, 0), (-L, Y1, H), (L, Y1, H)][::-1], 'marmo')
 for x0, x1, z0, z1 in ((-13, -1.75, 0, H), (1.75, 13, 0, H), (-1.75, 1.75, 5.2, H)): cubo('Facciata', x0, x1, Y0 - .5, Y0, z0, z1, 'marmo')
 for s in (-1, 1):
-    cubo('Zoccolo', *sorted((s * L, s * (L - .12))), Y0, Y1, 0, 1., 'marmo'); cubo('Filo', *sorted((s * L, s * (L - .15))), Y0, Y1, 1., 1.06, 'oro'); cubo('Trave', *sorted((s * 4.55, s * 3.45))[:], Y0, Y1, 6.1, 6.9, 'nero'); cubo('Cornice', *sorted((s * 3.38, s * 3.46)), Y0, Y1, 6.1, 6.22, 'oro'); cubo('Cornice', *sorted((s * 3.38, s * 3.46)), Y0, Y1, 6.78, 6.9, 'oro')
-    cubo('Led', *sorted((s * 3.43, s * 3.45)), Y0, Y1, 6.44, 6.50, 'ledoro'); cubo('Led', *sorted((s * (L - .13), s * (L - .10))), Y0, Y1, .02, .06, 'ledrosso'); cubo('Led', *sorted((s * 4.6, s * 4.63)), Y0, Y1, 6.86, 6.9, 'ledviola')
+    for a, b in ([(Y0, Y1)] if s > 0 else [(Y0, VA), (VB, Y1)]): cubo('Zoccolo', *sorted((s * L, s * (L - .12))), a, b, 0, 1., 'marmo'); cubo('Filo', *sorted((s * L, s * (L - .15))), a, b, 1., 1.06, 'oro'); cubo('Led', *sorted((s * (L - .13), s * (L - .10))), a, b, .02, .06, 'ledrosso')
+    cubo('Trave', *sorted((s * 4.55, s * 3.45))[:], Y0, Y1, 6.1, 6.9, 'nero'); cubo('Cornice', *sorted((s * 3.38, s * 3.46)), Y0, Y1, 6.1, 6.22, 'oro'); cubo('Cornice', *sorted((s * 3.38, s * 3.46)), Y0, Y1, 6.78, 6.9, 'oro')
+    cubo('Led', *sorted((s * 3.43, s * 3.45)), Y0, Y1, 6.44, 6.50, 'ledoro'); cubo('Led', *sorted((s * 4.6, s * 4.63)), Y0, Y1, 6.86, 6.9, 'ledviola')
 CY = [2 + 5 * i for i in range(9)]
 for y in CY:
     for s in (-1, 1):
         x = s * 4; cubo('Dado', x - .55, x + .55, y - .55, y + .55, 0, .42, 'marmo', .02)
         tornito('Fusto', [(.40, .66), (.41, 2.2), (.39, 4.2), (.355, 5.5)], x, y, 'marmo', rip=1); tornito('Base', [(.52, .42), (.54, .47), (.52, .53), (.45, .56), (.44, .60), (.48, .63), (.47, .67), (.40, .69)], x, y, 'oro'); tornito('Capitello', [(.36, 5.46), (.40, 5.50), (.36, 5.54), (.37, 5.72), (.46, 5.92), (.56, 6.0), (.56, 6.1)], x, y, 'oro')
     cubo('Travetto', -3.46, 3.46, y - .22, y + .22, 7.05, H, 'nero'); cubo('Bordo', -3.46, 3.46, y - .24, y + .24, 7.02, 7.07, 'oro')
-SCH = {'carne': (-1, 14.5), 'mare': (1, 19.5), 'cucina': (-1, 24.5)}; NY = [4.5 + 5 * i for i in range(8)]
+SCH = {'camere': (1, 14.5), 'antipasti': (-1, 19.5), 'carne': (1, 24.5), 'mare': (-1, 24.5)}; NO = {(-1, 14.5)}; NY = [4.5 + 5 * i for i in range(8)]
 for y in NY:
     for s in (-1, 1):
+        if (s, y) in NO: continue
         x = s * 5.72; cubo('Plinto', x - .36, x + .36, y - .36, y + .36, 0, 1.25, 'marmo', .015); cubo('Orlo', x - .39, x + .39, y - .39, y + .39, 1.25, 1.30, 'oro', .01)
         bm = bmesh.new(); prev = None                                 # arco dorato attorno alla nicchia
         for i in range(29):
@@ -64,6 +67,35 @@ for n, (s, y) in SCH.items():
     x = s * 4.; cubo('Sch_' + n, *sorted((x, x - s * .05)), y - 1.92, y + 1.92, 1.25, 3.41, 'schermo')
     for a in ((y - 2.02, y + 2.02, 1.13, 1.25), (y - 2.02, y + 2.02, 3.41, 3.53), (y - 2.02, y - 1.92, 1.13, 3.53), (y + 1.92, y + 2.02, 1.13, 3.53)): cubo('Corn', *sorted((x + s * .06, x - s * .1)), *a, 'oro', .02)
     cubo('Mobile', *sorted((x + s * .3, x - s * .18)), y - 1.95, y + 1.95, 0, 1.13, 'marmo', .01)
+# ---- reception: banco di marmo tra due colonne, a destra
+cubo('Banco', 3.55, 4.35, 7.75, 11.25, 0, 1.08, 'marmo', .02); cubo('Top', 3.42, 4.45, 7.62, 11.38, 1.08, 1.15, 'oro', .015); cubo('Led', 3.50, 3.53, 7.8, 11.2, .03, .07, 'ledoro')
+for y in (8.4, 9.5, 10.6):
+    for a in ((y - .46, y + .46, .22, .26), (y - .46, y + .46, .86, .90), (y - .46, y - .42, .22, .90), (y + .42, y + .46, .22, .90)): cubo('Quadro', 3.51, 3.56, *a, 'oro')
+# ---- suite: si apre dalla parete sinistra
+X0, X1, SY0, SY1, SH = -13.6, -L - .3, 10.9, 18.1, 4.7
+piano('Pav', [(X0, SY0, 0), (-L, SY0, 0), (-L, SY1, 0), (X0, SY1, 0)], 'pavimento'); piano('Soff', [(X0, SY1, SH), (X1, SY1, SH), (X1, SY0, SH), (X0, SY0, SH)], 'nero')
+piano('Muro', [(X0, SY1, 0), (X0, SY0, 0), (X0, SY0, SH), (X0, SY1, SH)][::-1], 'avorio'); piano('Muro', [(X0, SY0, 0), (X1, SY0, 0), (X1, SY0, SH), (X0, SY0, SH)][::-1], 'avorio'); piano('Muro', [(X0, SY1, 0), (X1, SY1, 0), (X1, SY1, SH), (X0, SY1, SH)], 'avorio')
+for a, b, z0, z1 in ((SY0, VA, 0, SH), (VB, SY1, 0, SH), (VA, VB, VH, SH)): piano('Muro', [(X1, a, z0), (X1, b, z0), (X1, b, z1), (X1, a, z1)][::-1], 'avorio')
+for a, b in ((VA - .16, VA + .04), (VB - .04, VB + .16)): cubo('Stipite', -L - .36, -L + .1, a, b, 0, VH, 'oro', .015)
+cubo('Stipite', -L - .36, -L + .1, VA - .16, VB + .16, VH - .04, VH + .18, 'oro', .015)
+for a in ((X0, X0 + .1, SY0, SY1), (X0, X1, SY0, SY0 + .1), (X0, X1, SY1 - .1, SY1)): cubo('Zoccolo', *a, 0, .22, 'marmo'); cubo('Cornice', *a, SH - .16, SH, 'oro')
+for a in ((X0 + .5, X0 + .56, SY0 + .5, SY1 - .5), (X1 - .56, X1 - .5, SY0 + .5, SY1 - .5), (X0 + .5, X1 - .5, SY0 + .5, SY0 + .56), (X0 + .5, X1 - .5, SY1 - .56, SY1 - .5)): cubo('Led', *a, SH - .05, SH - .02, 'ledoro')
+cubo('Testata', X0, X0 + .06, 12.55, 16.45, .22, 3.7, 'damasco')
+def cornice_x(x, a, b, z0, z1, g=.05): [cubo('Pann', *sorted((x, x + d)), *q, 'oro') for d in (.05 if x < -10 else -.05,) for q in ((a, b, z0, z0 + g), (a, b, z1 - g, z1), (a, a + g, z0, z1), (b - g, b, z0, z1))]
+def cornice_y(y, a, b, z0, z1, d, g=.05): [cubo('Pann', q[0], q[1], *sorted((y, y + d)), q[2], q[3], 'oro') for q in ((a, b, z0, z0 + g), (a, b, z1 - g, z1), (a, a + g, z0, z1), (b - g, b, z0, z1))]
+cornice_x(X0, 12.45, 16.55, .22, 3.8, .12); cornice_x(X0, 11.1, 12.2, .5, 3.8); cornice_x(X0, 16.8, 17.9, .5, 3.8); cornice_y(SY0, -13.2, -11.8, .5, 3.8, .05); cornice_y(SY0, -11.5, -8.9, .5, 3.8, .05); cornice_y(SY0, -8.6, -7.1, .5, 3.8, .05); cornice_x(X1, 11.2, 12.7, .5, 3.8); cornice_x(X1, 16.3, 17.8, .5, 3.8)
+cubo('Tappeto', -12.9, -8.6, 12.3, 16.7, 0, .03, 'damasco', .01); cubo('Pedana', -13.55, -10.9, 12.9, 16.1, .0, .12, 'marmo', .02)
+FX, FY = -10.2, SY1                                                    # la finestra su Napoli, con le tende
+cubo('Sch_napoli', FX - 1.5, FX + 1.5, FY - .06, FY - .03, .75, 3.45, 'schermo')
+for a in ((FX - 1.6, FX + 1.6, .63, .75), (FX - 1.6, FX + 1.6, 3.45, 3.57), (FX - 1.6, FX - 1.5, .63, 3.57), (FX + 1.5, FX + 1.6, .63, 3.57), (FX - .03, FX + .03, .75, 3.45)): cubo('Corn', a[0], a[1], FY - .14, FY, a[2], a[3], 'oro', .01)
+for c0 in (FX - 2.05, FX + 2.05):
+    bm = bmesh.new(); pr = None
+    for i in range(61):
+        t = i / 60; x = c0 - .5 + t; y = FY - .20 + .055 * math.sin(t * math.pi * 14) + .02 * math.sin(t * 31); q = [bm.verts.new((x, y, z)) for z in (.03, 4.1)]
+        if pr: bm.faces.new((pr[0], q[0], q[1], pr[1]))
+        pr = q
+    bm.normal_update(); nuovo('Tenda', bm, 'damasco', True)
+cubo('Bastone', FX - 2.75, FX + 2.75, FY - .24, FY - .19, 4.1, 4.16, 'oro')
 tornito('Piede', [(2.15, 0), (2.15, .16), (2.05, .20), (1.62, .22), (1.55, .30), (1.5, .95), (1.62, 1.03), (1.62, 1.10), (0, 1.10)], 0, 29.5, 'marmo', 72, 3); tornito('Anello', [(2.17, .06), (2.19, .08), (2.17, .11)], 0, 29.5, 'ledoro', 72); tornito('Cerchio', [(1.64, 1.04), (1.68, 1.07), (1.64, 1.10)], 0, 29.5, 'oro', 72)
 cubo('Pedana', -3.3, 3.3, 35.2, 41.6, 0, .16, 'marmo', .02); cubo('Led', -3.32, 3.32, 35.17, 35.2, .03, .07, 'ledviola')
 for i, (w, z) in enumerate(((2.9, 6.1), (2.5, 5.7))):                  # portale di fondo
@@ -80,11 +112,14 @@ scritta('REGGIA', 1.15, (0, Y0 - .58, 6.35), (math.pi / 2, 0, 0), 'oro'); scritt
 # ---- arredi: (modello, x, y, z, giro, scala). Il sito legge lo stesso elenco
 A = []
 for i, y in enumerate(NY):
-    for s in (-1, 1): A.append(('marble_bust_01' if (i + (s > 0)) % 2 == 0 else 'lion_head', s * 5.72, y, 1.30, -s * math.pi / 2, 2.5 if (i + (s > 0)) % 2 == 0 else 2.7))
+    for s in (-1, 1):
+        if (s, y) not in NO: A.append(('marble_bust_01' if (i + (s > 0)) % 2 == 0 else 'lion_head', s * 5.72, y, 1.30, -s * math.pi / 2, 2.5 if (i + (s > 0)) % 2 == 0 else 2.7))
 A.append(('horse_statue_01', 0, 29.5, 1.10, math.pi * .12, 15.))
 for y in (9.5, 19.5, 39.5): A.append(('Chandelier_03', 0, y, 7.45, 0, 2.7))
 A += [('sofa_02', -2.15, 38.4, .16, math.pi / 2, 1.18), ('sofa_02', 2.15, 38.4, .16, -math.pi / 2, 1.18), ('sofa_02', 0, 40.7, .16, 0, 1.18), ('coffee_table_round_01', 0, 38.4, .16, 0, 1.05), ('brass_goblets', -.22, 38.15, .675, .4, 1.), ('wine_bottles_01', .02, 38.62, .675, .3, 1.)]
 for s in (-1, 1): A.append(('brass_candleholders', s * 2.75, 35.9, .16, 0 if s > 0 else math.pi, 1.7))
+A += [('GothicBed_01', -12.2, 14.5, .12, math.pi / 2, 1.42), ('ClassicNightstand_01', -13.1, 12.95, .12, math.pi / 2, 1.05), ('ClassicNightstand_01', -13.1, 16.05, .12, math.pi / 2, 1.05), ('vintage_oil_lamp', -13.1, 12.95, .85, 0, .85), ('vintage_oil_lamp', -13.1, 16.05, .85, .6, .85),
+      ('ArmChair_01', -8.3, 16.9, 0, -math.pi * .22, 1.12), ('ArmChair_01', -8.3, 12.1, 0, -math.pi * .78, 1.12), ('ornate_mirror_01', -10.2, SY0 + .05, 2.3, math.pi, 3.2), ('ClassicConsole_01', -10.2, SY0 + .33, 0, math.pi, 1.15), ('brass_vase_03', 3.95, 8.15, 1.15, 0, 2.6), ('brass_vase_03', 3.95, 10.85, 1.15, 1, 2.6)]
 json.dump(A, open(OUT + '/arredi.json', 'w')); cache = {}
 def metti(n, x, y, z, r, k):
     if n not in cache:
@@ -100,6 +135,9 @@ for q in A: metti(*q)
 def punto(x, y, z, e, c, r=.12): d = bpy.data.lights.new('P', 'POINT'); d.energy = e * 1.7; d.color = c; d.shadow_soft_size = r; o = bpy.data.objects.new('P', d); C.objects.link(o); o.location = (x, y, z)
 def faro(p, t, e, c, ang=50, r=.05): d = bpy.data.lights.new('F', 'SPOT'); d.energy = e * 1.7; d.color = c; d.spot_size = math.radians(ang); d.spot_blend = .6; d.shadow_soft_size = r; o = bpy.data.objects.new('F', d); C.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
 def area(p, t, e, c, a, b): d = bpy.data.lights.new('A', 'AREA'); d.shape = 'RECTANGLE'; d.size = a; d.size_y = b; d.energy = e; d.color = c; o = bpy.data.objects.new('A', d); C.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
+for y in (12.95, 16.05): punto(-12.95, y, 1.72, 34, (1, .62, .30), .07)
+faro((-9.2, 14.5, 4.55), (-12.3, 14.5, .7), 260, (1, .80, .58), 62); area((-10.2, 14.5, 4.6), (-10.2, 14.5, 0), 120, (1, .70, .42), 4.5, 4.5); area((FX, FY - .3, 2.1), (FX, 14, 1), 60, (.45, .58, 1), 2.8, 2.5); faro((-10.2, 13.6, 4.5), (-10.2, 10.9, 2.2), 110, (1, .76, .5), 50)
+faro((1.6, 9.5, 6.6), (4., 9.5, .9), 330, (1, .80, .56), 40)
 for y in (9.5, 19.5, 39.5):
     for i in range(5): a = 2 * math.pi * i / 5; punto(.75 * math.cos(a), y + .75 * math.sin(a), 5.35, 62, (1, .66, .34))
 for y in NY:
@@ -117,13 +155,13 @@ cd = bpy.data.cameras.new('C'); cam = bpy.data.objects.new('C', cd); C.objects.l
 
 if MODO == 'prova':
     cy.samples = 40; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; S.render.resolution_x, S.render.resolution_y = 800, 450; cd.lens = 20
-    for i, (p, t) in enumerate((((0, -8, 1.9), (0, 0, 3.2)), ((0, 1.5, 1.8), (0, 20, 2.4)), ((1.6, 14.5, 1.8), (-4, 14.6, 2.3)), ((1.2, 32.6, 1.7), (0, 41, 1.7)))): cam.location = p; cam.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = f'{OUT}/prova{i}.png'; t0 = time.time(); bpy.ops.render.render(write_still=True); print('FATTO', i, round(time.time() - t0, 1), flush=True)
+    for i, (p, t) in list(enumerate((((0, -8, 1.9), (0, 0, 3.2)), ((0, 1.5, 1.8), (0, 20, 2.4)), ((-7.5, 11.7, 2.15), (-12., 15.6, .95)), ((-5.2, 14.2, 1.7), (-12, 14.7, 1.5)))))[int(os.environ.get('DA', 0)):]: cam.location = p; cam.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = f'{OUT}/prova{i}.png'; t0 = time.time(); bpy.ops.render.render(write_still=True); print('FATTO', i, round(time.time() - t0, 1), flush=True)
 elif MODO == 'sonde':
     cy.samples = 90; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cd.type = 'PANO'; cd.panorama_type = 'EQUIRECTANGULAR'; S.render.resolution_x, S.render.resolution_y = 1024, 512; S.render.image_settings.file_format = 'HDR'; S.view_settings.view_transform = 'Raw'; S.view_settings.look = 'None'
-    for n, p in (('sala', (0, 17, 1.9)), ('prive', (0, 36.6, 1.7))): cam.location = p; cam.rotation_euler = (math.pi / 2, 0, 0); S.render.filepath = f'{OUT}/sonda-{n}.hdr'; t0 = time.time(); bpy.ops.render.render(write_still=True); print('FATTO', n, round(time.time() - t0, 1), flush=True)
+    for n, p in (('sala', (0, 17, 1.9)), ('prive', (0, 36.6, 1.7)), ('suite', (-9.6, 14.5, 1.6))): cam.location = p; cam.rotation_euler = (math.pi / 2, 0, 0); S.render.filepath = f'{OUT}/sonda-{n}.hdr'; t0 = time.time(); bpy.ops.render.render(write_still=True); print('FATTO', n, round(time.time() - t0, 1), flush=True)
 else:
     t0 = time.time(); fuori = {}
-    for o, m in pezzi: fuori.setdefault('cotto' if m in ('marmo', 'pavimento', 'damasco', 'nero') else 'vivo', []).append((o, m))
+    for o, m in pezzi: fuori.setdefault('cotto' if m in ('marmo', 'pavimento', 'damasco', 'nero', 'avorio') else 'vivo', []).append((o, m))
     def unisci(l, n):
         for o in S.objects: o.select_set(False)
         for o in l: o.select_set(True)

@@ -1,6 +1,6 @@
 # Reggia
 
-Sito dimostrativo di un ristorante inventato: ci si cammina dentro, in 3D.
+Sito dimostrativo di un hotel con ristorante inventato: ci si cammina dentro, in 3D.
 
 - **Scorri** per avanzare, **trascina** per guardarti intorno, oppure usa le frecce o il menu delle stanze.
 - La luce della sala è calcolata in Blender (Cycles) e salvata in una mappa; il pavimento specchia la scena in tempo reale.
