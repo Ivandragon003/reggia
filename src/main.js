@@ -7,10 +7,20 @@ const passo = () => tappe[1].offsetTop - tappe[0].offsetTop, dove = () => scroll
 let alto = 0; const passo2 = () => (alto ||= passo()); addEventListener('resize', () => { alto = 0; });
 function scorri() { const v = scrollY / passo2(); mondo?.vai(v); const q = Math.round(v); tappe.forEach((t, i) => { const o = Math.round(Math.max(0, Math.min(1, 1 - (Math.abs(v - i) - .16) / .26)) * 50) / 50; if (t._o === o) return; t._o = o; const s = t.firstElementChild.style; s.opacity = o; s.visibility = o < .02 ? 'hidden' : 'visible'; }); if (q !== scorri.q) { scorri.q = q; $$('nav a').forEach((a) => (a.hash === '#' + tappe[q]?.id || a.dataset.anche?.split(' ').includes(tappe[q]?.id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); } }
 addEventListener('scroll', scorri, { passive: true }); addEventListener('resize', scorri);
-function vola(id) {
-  const i = tappe.findIndex((t) => t.id === id); if (i < 0) return; const da = scrollY, a = i * passo(), ms = fermo ? 0 : Math.min(5200, 1500 + Math.abs(a - da) / passo() * 750), t0 = performance.now(); cancelAnimationFrame(volo); mondo?.molla(); stanze(false);
-  const f = (t) => { const k = ms ? Math.min(1, (t - t0) / ms) : 1, e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; scrollTo({ top: da + (a - da) * e, behavior: 'instant' }); if (k < 1) volo = requestAnimationFrame(f); else { history.replaceState(null, '', '#' + id); tappe[i].querySelector('h1, h2').setAttribute('tabindex', '-1'); tappe[i].querySelector('h1, h2').focus({ preventScroll: true }); } }; volo = requestAnimationFrame(f);
+const buio = $('#buio'); let saltando = false;
+function arrivato(i) { history.replaceState(null, '', '#' + tappe[i].id); const h = tappe[i].querySelector('h1, h2'); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+// tra tappe lontane, o tornando indietro, si sfuma e si riappare: niente corse per tutto l'hotel
+function sfuma(i) {
+  if (saltando) { saltando = i; return; } saltando = i; cancelAnimationFrame(volo); buio.classList.add('su'); mondo?.molla();
+  setTimeout(() => { const k = saltando; scrollTo({ top: k * passo(), behavior: 'instant' }); mondo?.vai(k); mondo?.arriva(fermo || !k ? 0 : -.07); scorri(); setTimeout(() => { buio.classList.remove('su'); saltando = false; arrivato(k); }, 90); }, fermo ? 0 : 380);
 }
+function vola(id) {
+  const i = tappe.findIndex((t) => t.id === id); if (i < 0) return; stanze(false); const qui = Math.round(dove()); if (fermo || i !== qui + 1) return i === qui && Math.abs(dove() - i) < .02 ? undefined : sfuma(i);
+  const da = scrollY, a = i * passo(), t0 = performance.now(), ms = 2600; cancelAnimationFrame(volo); mondo?.molla();
+  const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; scrollTo({ top: da + (a - da) * e, behavior: 'instant' }); if (k < 1) volo = requestAnimationFrame(f); else arrivato(i); }; volo = requestAnimationFrame(f);
+}
+// anche scorrendo molto in fretta: se la camera resta troppo indietro si sfuma sul punto d'arrivo
+let quieto = 0; addEventListener('scroll', () => { clearTimeout(quieto); quieto = setTimeout(() => { if (mondo && !saltando && mondo.distanza() > 1.3) { buio.classList.add('su'); setTimeout(() => { mondo.arriva(0); buio.classList.remove('su'); }, 380); } }, 130); }, { passive: true });
 document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); vola(a.hash.slice(1)); } }); for (const ev of ['wheel', 'touchstart']) addEventListener(ev, () => cancelAnimationFrame(volo), { passive: true });
 addEventListener('keydown', (e) => { if (e.target.closest('input, select, button, a')) return; const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); vola(tappe[Math.max(0, Math.min(tappe.length - 1, Math.round(dove()) + d))].id); } });
 
@@ -33,4 +43,4 @@ $('#cambia').addEventListener('click', () => { $('#fatto').hidden = true; f.hidd
 
 /* ---------- accensione ---------- */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; const id = location.hash.slice(1); scrollTo(0, Math.max(0, tappe.findIndex((t) => t.id === id)) * passo()); scorri();
-(async () => { try { const { creaMondo } = await import('./mondo.js'); mondo = await creaMondo($('#mondo'), { fermo, tocco: vola, avanza: (k) => { $('#barra').style.transform = `scaleX(${Math.min(1, k)})`; } }); window.__mondo = mondo; mondo.vai(dove()); if (dove() > .1) mondo.salta(); document.body.classList.add('acceso'); } catch (e) { console.warn('3D non disponibile:', e.message); document.body.classList.add('acceso', 'piatto'); } })();
+(async () => { try { const { creaMondo } = await import('./mondo.js'); mondo = await creaMondo($('#mondo'), { fermo, tocco: (id) => { if (id !== 'ferdinando') return vola(id); $('#cavallo p').textContent = 'Fortuna presa. Se ne vuoi ancora, toccalo di nuovo.'; }, avanza: (k) => { $('#barra').style.transform = `scaleX(${Math.min(1, k)})`; } }); window.__mondo = mondo; mondo.vai(dove()); if (dove() > .1) mondo.salta(); document.body.classList.add('acceso'); } catch (e) { console.warn('3D non disponibile:', e.message); document.body.classList.add('acceso', 'piatto'); } })();
